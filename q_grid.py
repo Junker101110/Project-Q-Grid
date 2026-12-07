@@ -214,18 +214,19 @@ target_node = st.sidebar.selectbox(
 )
 
 if st.sidebar.button("🚨 Launch DDoS / Insider Spoofing Attack"):
-    attack_telemetry = np.array((420.0, 185.0, 0.45)).reshape(1, -1)
-    prediction = ai_model.predict(attack_telemetry)
-    if prediction == -1:
-        st.session_state.compromised_node = target_node
-        st.session_state.pqc = PostQuantumLWE()
-        st.session_state.logs.insert(0, f"🚨 [AI ALERT] Anomaly detected at {target_node} (420 Hz spike | Score: -1).")
-        if target_node == "HQ-Core":
-            st.session_state.animate_failover = True
-            st.session_state.logs.insert(0, "⚡ [FAILOVER] HQ-Core isolated! Bringing air-gapped HQ-Backup online...")
-        else:
-            st.session_state.animate_failover = False
-            st.session_state.logs.insert(0, f"🔄 [SELF-HEAL] {target_node} quarantined. Power rerouted & Lattice Keys rotated!")
+    if st.session_state.compromised_node != target_node:
+        attack_telemetry = np.array((420.0, 185.0, 0.45)).reshape(1, -1)
+        prediction = ai_model.predict(attack_telemetry)
+        if prediction == -1:
+            st.session_state.compromised_node = target_node
+            st.session_state.pqc = PostQuantumLWE()
+            st.session_state.logs.insert(0, f"🚨 [AI ALERT] Anomaly detected at {target_node} (420 Hz spike | Score: -1).")
+            if target_node == "HQ-Core":
+                st.session_state.animate_failover = True
+                st.session_state.logs.insert(0, "⚡ [FAILOVER] HQ-Core isolated! Bringing air-gapped HQ-Backup online...")
+            else:
+                st.session_state.animate_failover = False
+st.session_state.logs.insert(0, f"🔄 [SELF-HEAL] {target_node} quarantined. Power rerouted & Key rotated!")
 if st.sidebar.button("✅ Reset & Restore Grid"):
     st.session_state.compromised_node = None
     st.session_state.quantum_attack_data = None
@@ -241,29 +242,6 @@ with col1:
     st.subheader("🌐 Live Self-Healing Grid Topology")
     graph_placeholder = st.empty()
     caption_placeholder = st.empty()
-
-    if st.session_state.animate_failover and st.session_state.compromised_node == "HQ-Core":
-        for step in np.linspace(0.22, 1.0, 10):
-            fig, active_source, north_path, south_path = render_grid_figure(
-                compromised_node="HQ-Core", backup_alpha=float(step)
-            )
-            graph_placeholder.pyplot(fig)
-            plt.close(fig)
-            time.sleep(0.06)
-        st.session_state.animate_failover = False
-    else:
-        is_hq_down = (st.session_state.compromised_node == "HQ-Core")
-        fig, active_source, north_path, south_path = render_grid_figure(
-            compromised_node=st.session_state.compromised_node,
-            backup_alpha=1.0 if is_hq_down else 0.22
-        )
-        graph_placeholder.pyplot(fig)
-        plt.close(fig)
-
-    if north_path and south_path:
-        caption_placeholder.caption(
-            f"**Source:** {active_source} | **North:** {' ➔ '.join(north_path)} | **South:** {' ➔ '.join(south_path)}"
-        )
 
 with col2:
     st.subheader("🧮 Post-Quantum Matrix & AI Telemetry")
@@ -286,3 +264,27 @@ with col2:
     st.subheader("📜 Autonomous Defense Log")
     for entry in st.session_state.logs[:7]:
         st.text(entry)
+
+# --- RUN GRAPH ANIMATION LAST SO COL2 NEVER DIMS OR FLICKERS ---
+if st.session_state.animate_failover and st.session_state.compromised_node == "HQ-Core":
+    for step in (0.22, 0.45, 0.72, 1.0):
+        fig, active_source, north_path, south_path = render_grid_figure(
+            compromised_node="HQ-Core", backup_alpha=step
+        )
+        graph_placeholder.pyplot(fig)
+        plt.close(fig)
+        time.sleep(0.08)
+    st.session_state.animate_failover = False
+else:
+    is_hq_down = (st.session_state.compromised_node == "HQ-Core")
+    fig, active_source, north_path, south_path = render_grid_figure(
+        compromised_node=st.session_state.compromised_node,
+        backup_alpha=1.0 if is_hq_down else 0.22
+    )
+    graph_placeholder.pyplot(fig)
+    plt.close(fig)
+
+if north_path and south_path:
+    caption_placeholder.caption(
+        f"**Source:** {active_source} | **North:** {' ➔ '.join(north_path)} | **South:** {' ➔ '.join(south_path)}"
+    )
