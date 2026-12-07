@@ -230,6 +230,13 @@ if st.sidebar.button("🚨 Launch DDoS / Insider Spoofing Attack"):
             if not already_attacked:
                 st.session_state.logs.insert(0, f"🚨 [AI ALERT] Anomaly detected at {target_node} (420 Hz spike | Score: -1).")
                 st.session_state.logs.insert(0, f"🔄 [SELF-HEAL] {target_node} quarantined. Power rerouted & Key rotated!")
+if st.sidebar.button("✅ Reset & Restore Grid"):
+    st.session_state.compromised_node = None
+    st.session_state.quantum_attack_data = None
+    st.session_state.animate_failover = False
+    st.session_state.pqc = PostQuantumLWE()
+    st.session_state.logs.insert(0, "✅ [SYSTEM] All nodes restored. HQ-Backup returned to air-gapped standby.")
+    st.rerun()
 
 # --- MAIN DASHBOARD LAYOUT ---
 col1, col2 = st.columns((1.3, 1.0))
