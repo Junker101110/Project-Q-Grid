@@ -263,13 +263,13 @@ with col2:
 
 # --- RUN GRAPH ANIMATION LAST SO COL2 NEVER DIMS OR FLICKERS ---
 if st.session_state.animate_failover and st.session_state.compromised_node == "HQ-Core":
-    for step in (0.22, 0.45, 0.72, 1.0):
+    for step in np.linspace(0.22, 1.0, 12):
         fig, active_source, north_path, south_path = render_grid_figure(
-            compromised_node="HQ-Core", backup_alpha=step
+            compromised_node="HQ-Core", backup_alpha=float(step)
         )
         graph_placeholder.pyplot(fig)
         plt.close(fig)
-        time.sleep(0.08)
+        time.sleep(0.06)
     st.session_state.animate_failover = False
 else:
     is_hq_down = (st.session_state.compromised_node == "HQ-Core")
