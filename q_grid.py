@@ -10,23 +10,6 @@ st.set_page_config(page_title="Project Q-Grid | Post-Quantum AI Cyber Defense", 
 st.title("🛡️ Project Q-Grid: Quantum-Resilient Autonomous Cyber-Defense")
 st.markdown("**Post-Quantum Lattice Cryptography (LWE) + AI Anomaly Detection + Air-Gapped Self-Healing Grid**")
 
-# --- VISUAL QUANTUM ATTACK COMPARISON BANNER ---
-if st.session_state.get("quantum_attack_triggered", False):
-    st.error("🚨 LIVE QUANTUM INTERCEPTION DETECTED (Shor's Algorithm Simulation)")
-    q1, q2 = st.columns(2)
-    with q1:
-        st.warning(
-            "**Legacy RSA-2048 Channel: CRACKED ❌**\n\n"
-            "Intercepted Command: `CMD_TRIP_BREAKER_NORTH`\n\n"
-            "Time to Break: `0.04s (Quantum Prime Factoring)`"
-        )
-    with q2:
-        st.success(
-            "**Q-Grid Lattice (LWE) Channel: SECURE 🛡️**\n\n"
-            "Attacker Output: `0x9F2A... [CORRUPTED BY NOISE VECTOR 'e']`\n\n"
-            "Status: `Shortest Vector Problem (SVP) Intractable`"
-        )
-
 # --- MODULE 1: POST-QUANTUM CRYPTOGRAPHY (LWE MATRIX MATH) ---
 class PostQuantumLWE:
     def __init__(self, n=16, q=97):
@@ -46,13 +29,73 @@ class PostQuantumLWE:
     def decrypt_bit(self, u, v, use_wrong_key=False):
         key = np.random.randint(0, 3, size=(self.n, 1)) if use_wrong_key else self.s
         diff = (v - np.dot(key.T, u)) % self.q
-        dist_to_half = abs(diff - (self.q // 2))
+        dist_to_half = abs(diff[0][0] - (self.q // 2))
         return 1 if dist_to_half < (self.q // 4) else 0
 
     def simulate_quantum_attack(self):
         u, v = self.encrypt_bit(1)
-        stolen_bit = self.decrypt_bit(u, v, use_wrong_key=True)
-        return stolen_bit == 1
+        legit_bit = self.decrypt_bit(u, v, use_wrong_key=False)
+        attempts = list()
+        for _ in range(5):
+            guess_bit = self.decrypt_bit(u, v, use_wrong_key=True)
+            attempts.append(guess_bit)
+        return {
+            "u_sample": u[:4].flatten().tolist(),
+            "v_val": int(v[0][0]),
+            "noise_sample": self.e[:4].flatten().tolist(),
+            "legit_bit": legit_bit,
+            "quantum_guesses": attempts
+        }
+
+# --- VISUAL QUANTUM ATTACK & LATTICE DEFENSE LAB ---
+def render_quantum_defense_lab(attack_data):
+    st.error("🚨 LIVE QUANTUM INTERCEPTION DETECTED — Real-Time Lattice Defense Breakdown")
+    q1, q2, q3 = st.columns((1.0, 1.15, 1.15))
+
+    with q1:
+        st.warning(
+            "**1. Legacy RSA-2048 Channel: CRACKED ❌**\n\n"
+            "• **Cipher:** Prime Factorization ($N = p \\times q$)\n\n"
+            "• **Quantum Threat:** Shor's Algorithm factors $N$ in polynomial time (`0.04s`).\n\n"
+            "• **Stolen Command:** `CMD_TRIP_BREAKER_NORTH` (Bit: `1`)"
+        )
+
+    with q2:
+        st.info(
+            "**2. Q-Grid LWE Encryption Math 🔐**\n\n"
+            f"• **Original Grid Bit:** `1` (`TRIP_BREAKER`)\n\n"
+            f"• **Injected Noise Vector ($e$):** `{attack_data['noise_sample']}...`\n\n"
+            f"• **Ciphertext ($u, v$):** `u={attack_data['u_sample']}...`, `v={attack_data['v_val']}`\n\n"
+            f"• **Quantum Solver Guesses:** `{attack_data['quantum_guesses']}` (Corrupted!)\n\n"
+            f"• **Legit HQ-Core Decrypt:** `{attack_data['legit_bit']}` (Noise $e$ canceled out)"
+        )
+
+    with q3:
+        fig_q, ax_q = plt.subplots(figsize=(4.4, 3.1))
+        gx, gy = np.meshgrid(np.arange(0, 10, 2), np.arange(0, 10, 2))
+        ax_q.scatter(gx, gy, color="#3498db", s=55, label="Lattice Grid ($A \cdot s$)", zorder=2)
+
+        clean_pt = (4.0, 4.0)
+        noisy_pt = (4.65, 4.55)
+        ax_q.scatter(*clean_pt, color="#95a5a6", s=90, marker="o", label="Clean Key (Hidden)", zorder=3)
+        ax_q.scatter(*noisy_pt, color="#2ecc71", s=160, marker="*", label="Ciphertext ($A \cdot s + e$)", zorder=5)
+
+        ax_q.annotate("", xy=noisy_pt, xytext=clean_pt,
+                      arrowprops=dict(arrowstyle="->", color="#2ecc71", lw=2))
+        ax_q.text(4.1, 4.75, "Noise $+e$", color="#2ecc71", fontsize=8, fontweight="bold")
+
+        wrong_pts = ((4.0, 6.0), (6.0, 4.0), (6.0, 6.0))
+        wx, wy = zip(*wrong_pts)
+        ax_q.scatter(wx, wy, color="#ff4b4b", s=85, marker="X", label="Quantum Solver Fails", zorder=4)
+
+        ax_q.set_title("Shortest Vector Problem (SVP) Trap", fontsize=9.5, fontweight="bold")
+        ax_q.set_xlim(1.2, 8.8)
+        ax_q.set_ylim(1.2, 8.8)
+        ax_q.grid(True, linestyle=":", alpha=0.4)
+        ax_q.legend(loc="lower left", fontsize=6.8, framealpha=0.9)
+        plt.tight_layout(pad=0.4)
+        st.pyplot(fig_q)
+        plt.close(fig_q)
 
 # --- MODULE 2: AI THREAT HUNTER (ISOLATION FOREST) ---
 @st.cache_resource
@@ -92,11 +135,9 @@ def render_grid_figure(compromised_node, backup_alpha=0.22):
     if compromised_node and compromised_node in active_G:
         active_G.remove_node(compromised_node)
 
-    # 1. Draw standard grid edges
     base_edges = [e for e in G.edges() if "HQ-Backup" not in e]
     nx.draw_networkx_edges(G, pos, edgelist=base_edges, ax=ax, edge_color="#cccccc", width=1.6)
 
-    # 2. Draw HQ-Backup links: dashed & translucent when standby, solid gray when online
     bkp_edges = [("HQ-Backup", "Sub-1"), ("HQ-Backup", "Sub-2")]
     is_backup_online = (backup_alpha >= 0.85)
     nx.draw_networkx_edges(
@@ -107,7 +148,6 @@ def render_grid_figure(compromised_node, backup_alpha=0.22):
         alpha=1.0 if is_backup_online else backup_alpha
     )
 
-    # 3. Draw nodes with smooth opacity transition for HQ-Backup
     for node in G.nodes():
         if node == compromised_node:
             color, alpha = "#ff4b4b", 1.0
@@ -125,7 +165,6 @@ def render_grid_figure(compromised_node, backup_alpha=0.22):
             alpha=max(0.55, alpha)
         )
 
-    # 4. Highlight active green power routes
     active_source = "HQ-Backup" if (compromised_node == "HQ-Core" and backup_alpha >= 0.85) else "HQ-Core"
     north_path, south_path = list(), list()
     if active_source in active_G and nx.has_path(active_G, active_source, "City-North"):
@@ -147,12 +186,16 @@ if "logs" not in st.session_state:
     st.session_state.logs = list(["[SYSTEM] LWE Lattice Keys Generated (16x16 mod 97). HQ-Backup Air-Gapped."])
 if "compromised_node" not in st.session_state:
     st.session_state.compromised_node = None
-if "quantum_attack_triggered" not in st.session_state:
-    st.session_state.quantum_attack_triggered = False
+if "quantum_attack_data" not in st.session_state:
+    st.session_state.quantum_attack_data = None
 if "animate_failover" not in st.session_state:
     st.session_state.animate_failover = False
 
 ai_model = train_ai_detector()
+
+# --- RENDER QUANTUM DEFENSE LAB IF TRIGGERED ---
+if st.session_state.quantum_attack_data is not None:
+    render_quantum_defense_lab(st.session_state.quantum_attack_data)
 
 # --- SIDEBAR: JUDGE INTERACTIVE ATTACK SIMULATOR ---
 st.sidebar.header("⚔️ Red Team (Attacker Controls)")
@@ -160,8 +203,7 @@ st.sidebar.write("Trigger live cyber-attacks to test the autonomous defense:")
 
 if st.sidebar.button("🔓 Launch Quantum Decryption Attack"):
     pqc = st.session_state.pqc
-    pqc.simulate_quantum_attack()
-    st.session_state.quantum_attack_triggered = True
+    st.session_state.quantum_attack_data = pqc.simulate_quantum_attack()
     st.session_state.logs.insert(0, "⚠️ [QUANTUM ATTACK] Shor/Grover solver attempted lattice inversion...")
     st.session_state.logs.insert(0, "🛡️ [PQC DEFENSE] Lattice noise vector 'e' obscured secret key 's'. Attack Blocked!")
     st.rerun()
@@ -184,10 +226,9 @@ if st.sidebar.button("🚨 Launch DDoS / Insider Spoofing Attack"):
         else:
             st.session_state.animate_failover = False
             st.session_state.logs.insert(0, f"🔄 [SELF-HEAL] {target_node} quarantined. Power rerouted & Lattice Keys rotated!")
-
 if st.sidebar.button("✅ Reset & Restore Grid"):
     st.session_state.compromised_node = None
-    st.session_state.quantum_attack_triggered = False
+    st.session_state.quantum_attack_data = None
     st.session_state.animate_failover = False
     st.session_state.pqc = PostQuantumLWE()
     st.session_state.logs.insert(0, "✅ [SYSTEM] All nodes restored. HQ-Backup returned to air-gapped standby.")
@@ -201,7 +242,6 @@ with col1:
     graph_placeholder = st.empty()
     caption_placeholder = st.empty()
 
-    # Smooth 10-step transition from translucent standby (0.22) to full active (1.0)
     if st.session_state.animate_failover and st.session_state.compromised_node == "HQ-Core":
         for step in np.linspace(0.22, 1.0, 10):
             fig, active_source, north_path, south_path = render_grid_figure(
